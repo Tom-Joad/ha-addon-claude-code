@@ -14,6 +14,7 @@ with a new major version, and its entry says what to do.
   - `libssl3` 3.5.10-r0 (CVE-2026-107494, CVE-2026-120666, CVE-2026-121482, CVE-2026-84785, CVE-2026-84786)
   - `libssl3` 3.5.9-r2 (CVE-2026-124709)
   - `nginx` 1.30.8-r1
+- Base image `hassio-addons/base` 21.1.0.
 
 ## 1.2.4 - 2026-11-26
 
