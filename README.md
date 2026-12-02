@@ -69,6 +69,11 @@ can reach the terminal; CI runs it on every change.
 - A Claude account. Remote Control additionally requires a Pro or Max
   subscription.
 
+## Changelog and security
+
+- [Changelog](./claude-code/CHANGELOG.md)
+- [Security policy](./SECURITY.md)
+
 ## License
 
 MIT. See [LICENSE](./LICENSE).
