@@ -44,7 +44,8 @@ jobs:
           shellcheck -x -P SCRIPTDIR $(git ls-files 'claude-code/rootfs/etc/s6-overlay/s6-rc.d/*/run' \
             'claude-code/rootfs/etc/s6-overlay/s6-rc.d/*/finish' 'tools/dev/*.sh') \
             claude-code/rootfs/etc/s6-overlay/scripts/enable-check.sh \
-            claude-code/rootfs/usr/bin/claude-session claude-code/rootfs/usr/bin/claude-memory-baseline
+            claude-code/rootfs/usr/bin/claude-session claude-code/rootfs/usr/bin/claude-memory-baseline \
+            claude-code/rootfs/etc/profile.d/claude.sh
 
       # The release workflow tags the newest dated changelog entry, and the
       # Supervisor pulls the version in config.yaml: both must name the same
