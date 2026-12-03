@@ -27,6 +27,12 @@ env:
   CHANGELOG: claude-code/CHANGELOG.md
   VERSION_FILES: "claude-code/config.yaml"
   TAG_PREFIX: ""
+  # No telemetry: gh reports to GitHub and Trivy asks check.trivy.dev unless
+  # switched off.
+  GH_TELEMETRY: "false"
+  GH_NO_UPDATE_NOTIFIER: "1"
+  TRIVY_DISABLE_TELEMETRY: "true"
+  TRIVY_SKIP_VERSION_CHECK: "true"
 
 jobs:
   watch:
