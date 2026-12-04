@@ -49,13 +49,13 @@ jobs:
 
       # The release workflow tags the newest dated changelog entry, and the
       # Supervisor pulls the version in config.yaml: both must name the same
-      # version. HEADING is the release workflow's own definition of "released".
+      # version. The pattern is security-release.yml's definition of "released".
       - name: Changelog matches config.yaml
         run: |
           config_version=$(yq -r '.version' claude-code/config.yaml)
-          changelog_version=$(python3 -c 'import sys; sys.path.insert(0, ".github/scripts")
-          from security_watch import HEADING
-          m = HEADING.search(open("claude-code/CHANGELOG.md", encoding="utf-8").read())
+          changelog_version=$(python3 -c 'import re
+          m = re.search(r"^## \[?(\d+\.\d+\.\d+)\]? - \d{4}-\d{2}-\d{2}\s*$",
+                        open("claude-code/CHANGELOG.md", encoding="utf-8").read(), re.M)
           print(m.group(1) if m else "")')
           if [[ "${changelog_version}" != "${config_version}" ]]; then
             echo "::error::The newest released version in claude-code/CHANGELOG.md is" \
