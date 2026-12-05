@@ -2,9 +2,9 @@
 
 Claude Code in your browser, for maintaining a Home Assistant installation.
 
-This is a terminal, not an IDE. It exists to let Claude work on the thing it is
-attached to — configuration, automations, dashboards, the entity registry — and
-nothing else is bundled in.
+This is a terminal, without an IDE. It lets Claude work on the installation it
+is attached to (configuration, automations, dashboards, the entity registry),
+and nothing else is bundled in.
 
 ## Installation
 
@@ -32,9 +32,9 @@ starts Claude there. Two consequences worth knowing:
   every session. That is the place for instructions specific to your house:
   which entities are off limits, which conventions you use, what Claude should
   ask about rather than decide.
-- The add-on ships its own instructions as well, covering the things that hold
-  for any Home Assistant installation — never restart Core unprompted, never
-  write into `.storage` directly, verify a change after making it. Your file is
+- The add-on ships its own instructions as well, for what holds on any Home
+  Assistant installation: never restart Core unprompted, never write into
+  `.storage` directly, verify a change after making it. Your file is
   read after the add-on's, so where the two disagree, yours wins.
 
 Besides `/config`, the add-on sees the other add-ons' configurations
@@ -108,8 +108,8 @@ rights. The add-on image itself is signed, but what is downloaded at start is
 not part of that signature.
 
 If the download fails, or its checksum doesn't match, while a working binary is
-already present — a slow or failed-over uplink, for instance — the add-on logs
-a warning and starts with the version it has, rather than refusing to come up.
+already present (after a slow or failed-over uplink, for instance), the add-on
+logs a warning and starts with the version it has instead of refusing to come up.
 
 ### Option: `remote_control`
 
@@ -132,8 +132,8 @@ reason.
 
 The default is the quiet one on purpose. Turning Remote Control on means the
 session transcript is stored on Anthropic servers for as long as the connection
-lasts, so that the conversation stays in sync across your devices -- worth
-having when you want it, not worth switching on for someone who never asked.
+lasts, so that the conversation stays in sync across your devices. That is
+useful when you want it, so it stays off until you turn it on.
 Note that `disabled` also switches off feature-flag evaluation in general, not
 only the part Remote Control needs.
 
@@ -185,7 +185,7 @@ Everything Claude Code owns lives on the add-on's persistent volume:
 
 | Path | Contents |
 | --- | --- |
-| `/data/claude` | `CLAUDE_CONFIG_DIR` — credentials, global config, settings |
+| `/data/claude` | `CLAUDE_CONFIG_DIR`: credentials, global config, settings |
 | `/data/claude/memory` | Curated memory, kept apart from the transcripts |
 | `/data/claude/projects` | Session transcripts |
 | `/data/home` | `HOME`, including the installed binary under `.local`, `.gitconfig`, and the GitHub CLI login under `.config/gh` |
@@ -205,9 +205,9 @@ access then.
 ## Session handling
 
 The terminal runs inside tmux. Closing the browser tab, reloading the page, or
-losing your connection does not interrupt what Claude is doing — reopening the
-panel reattaches to the same session. This matters for anything long-running,
-where the alternative is losing the work to an accidental refresh.
+losing your connection does not interrupt what Claude is doing. Reopening the
+panel reattaches to the same session, so a long-running task is not lost to an
+accidental refresh.
 
 If Claude exits, the pane drops to a shell in `/config` rather than dying, so
 you can start it again without restarting the add-on.
@@ -218,7 +218,7 @@ you can start it again without restarting the add-on.
 its own selection and click handling. In a browser terminal that leaves nothing
 to select: the drag is consumed by Claude Code and never reaches xterm.js, and
 the copy Claude Code performs in its place goes to `pbcopy`, `xclip`, or the
-tmux paste buffer — none of which reach the browser — so nothing arrives in
+tmux paste buffer. None of these reach the browser, so nothing arrives in
 your clipboard either. Logging in is where this hurts first, because the OAuth
 URL has to get out of the terminal somehow.
 
@@ -235,8 +235,8 @@ The terminal is rendered by [xterm.js](https://xtermjs.org/) (via ttyd), which
 draws text to a canvas instead of real DOM text. Touch devices can't select
 canvas text the way they select a normal web page, so long-press-to-select and
 the system copy/paste menu don't work reliably in Mobile Safari or Chrome. This
-is an upstream limitation of xterm.js, not something specific to this add-on —
-see [xterm.js#3727](https://github.com/xtermjs/xterm.js/issues/3727) and
+is an upstream limitation of xterm.js, not something specific to this add-on.
+See [xterm.js#3727](https://github.com/xtermjs/xterm.js/issues/3727) and
 [xterm.js#5377](https://github.com/xtermjs/xterm.js/issues/5377), both still
 open with no fix. Enabling tmux mouse mode does not help either: even ttyd's
 own tracker shows a selection can be made but nothing ends up on the clipboard
@@ -244,8 +244,8 @@ own tracker shows a selection can be made but nothing ends up on the clipboard
 
 If you need to work from a phone or tablet, enable the `remote_control`
 option and continue the session from the Claude mobile app or
-[claude.ai/code](https://claude.ai/code) instead of the in-add-on terminal —
-that's a native UI with normal text, so copy/paste behaves as expected.
+[claude.ai/code](https://claude.ai/code) instead of the in-add-on terminal.
+That is a native UI with normal text, so copy/paste behaves as expected.
 
 ## Support
 

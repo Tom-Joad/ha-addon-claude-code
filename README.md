@@ -7,9 +7,8 @@ Claude Code in your browser, for maintaining a Home Assistant installation.
 ### [Claude Code](./claude-code)
 
 A terminal in the Home Assistant sidebar running Claude Code against your
-configuration directory. Not an IDE — the point is to let Claude work on
-Home Assistant itself: configuration, automations, dashboards, the entity
-registry.
+configuration directory, so that Claude can work on Home Assistant itself:
+configuration, automations, dashboards, the entity registry. There is no IDE.
 
 - Runs behind Ingress, so it uses Home Assistant's own authentication and needs
   no port of its own.
@@ -38,8 +37,8 @@ The button opens the dialog with the URL already filled in. To do it by hand:
    https://github.com/Tom-Joad/ha-addon-claude-code
    ```
 
-4. The store now lists a **Tom-Joad Add-ons** section. Reload the page if it
-   does not appear — the ⋮ menu also has **Check for updates**.
+4. The store now lists a **Tom-Joad Add-ons** section. If it does not appear,
+   reload the page or use **Check for updates** in the ⋮ menu.
 5. Select **Claude Code**, then **Install**.
 
 Then start the add-on, open the **Claude** panel in the sidebar, and run
@@ -51,8 +50,8 @@ options and what the add-on does with your configuration directory.
 ### Installing without adding the repository
 
 For a build that is not released yet, or a private package, the add-on can also
-be dropped in as a local add-on that pulls a prebuilt image — no repository, no
-build on the Home Assistant machine. See
+be dropped in as a local add-on that pulls a prebuilt image. This needs neither
+the repository nor a build on the Home Assistant machine. See
 [docs/local-install.md](./docs/local-install.md).
 
 ## Development

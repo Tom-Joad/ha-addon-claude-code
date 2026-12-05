@@ -5,6 +5,11 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
+## [Unreleased]
+
+### Docs
+- Plainer wording in the README, the add-on documentation and the local install guide.
+
 ## 1.2.5 - 2026-12-01
 
 ### Security
