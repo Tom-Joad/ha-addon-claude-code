@@ -2,7 +2,7 @@
 
 The normal way to install this add-on is to add the repository URL to the Home
 Assistant add-on store. That requires the repository to be readable by the
-Supervisor, which clones it anonymously — so it does not work for a private
+Supervisor, which clones it anonymously. So it does not work for a private
 repository, and it is not what you want while testing a build that is not
 released yet.
 
@@ -29,7 +29,7 @@ ha docker registries add ghcr.io --username <github-user> --password <token>
 
 Create `/local_apps/claude-code/config.yaml` on the Home Assistant machine with
 the same content as [`claude-code/config.yaml`](../claude-code/config.yaml) in
-this repository. That single file is the whole local add-on — no `Dockerfile`
+this repository. That single file is the whole local add-on: no `Dockerfile`
 and no `rootfs`, because nothing is built.
 
 `/local_apps` is where the SSH and Samba add-ons show the folder for local
@@ -51,6 +51,6 @@ the add-on offers the update.
 Once the repository and the package are public, delete
 `/local_apps/claude-code/`, remove the registry credentials if you no longer need
 them, and add the repository URL to the add-on store instead. The same
-`config.yaml` is used either way, so nothing else changes — but note that the
-add-on is then a different installation as far as the Supervisor is concerned,
-so back up `/data` first if you want to keep your login and memory.
+`config.yaml` is used either way, so nothing else changes. The Supervisor does,
+however, treat the add-on as a different installation, so back up `/data` first
+if you want to keep your login and memory.
