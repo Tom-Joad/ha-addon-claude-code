@@ -5,10 +5,14 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
-## [Unreleased]
+## 1.2.6 - 2026-12-06
 
 ### Docs
 - Plainer wording in the README, the add-on documentation and the local install guide.
+
+### Security
+- Security updates of the distribution packages, picked up by rebuilding the image:
+  - `nginx` 1.30.8-r2
 
 ## 1.2.5 - 2026-12-01
 
