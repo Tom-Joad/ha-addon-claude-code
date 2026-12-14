@@ -48,7 +48,7 @@ published release. Third-party actions are pinned to commit SHAs, the base
 image to a version tag, and the `ha` CLI to a release whose SHA-256 is
 checked during the build.
 
-**What the signature does not cover:** the Claude Code binary. At every
+The signature does not cover the Claude Code binary. At every
 add-on start the add-on reads the version of the chosen channel from
 `downloads.claude.ai`, and when it differs from the installed one it downloads
 that version's binary from the same place. Before the launcher moves to it, the

@@ -26,7 +26,7 @@ it again if you remove the add-on or restore onto a fresh machine.
 ## What it does with your configuration
 
 The add-on mounts the Home Assistant configuration directory at `/config` and
-starts Claude there. Two consequences worth knowing:
+starts Claude there. This has two consequences:
 
 - A `CLAUDE.md` in that directory is picked up automatically at the start of
   every session. That is the place for instructions specific to your house:
@@ -130,12 +130,11 @@ feature-flag lookup that Remote Control availability depends on, and setting
 both leaves you with a feature that reports itself as unavailable for no visible
 reason.
 
-The default is the quiet one on purpose. Turning Remote Control on means the
-session transcript is stored on Anthropic servers for as long as the connection
-lasts, so that the conversation stays in sync across your devices. That is
-useful when you want it, so it stays off until you turn it on.
-Note that `disabled` also switches off feature-flag evaluation in general, not
-only the part Remote Control needs.
+Remote Control is off by default because turning it on means the session
+transcript is stored on Anthropic servers for as long as the connection lasts,
+so that the conversation stays in sync across your devices. Note that
+`disabled` also switches off feature-flag evaluation in general, not only the
+part Remote Control needs.
 
 Requirements: a Claude Pro or Max subscription, signed in with `/login`. API keys
 and long-lived tokens from `claude setup-token` cannot establish a Remote Control
