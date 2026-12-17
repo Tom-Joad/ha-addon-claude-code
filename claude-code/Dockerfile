@@ -84,9 +84,9 @@ RUN \
 # the build instead of going into the image. Dependabot can't update these:
 # bump the version and both sums together (GitHub lists each asset's sha256 on
 # the release, e.g. `gh api repos/home-assistant/cli/releases/tags/<version>`).
-ARG HA_CLI_VERSION="6.0.0"
-ARG HA_CLI_SHA256_AMD64="faab39046723cb68d43e9d5c8ac5a2cf105f3ecb3f5c8a01c0999c2699c56489"
-ARG HA_CLI_SHA256_AARCH64="514cd052627358d673842e6132d4d0fc88f246c1af767a895c2b529a153c0c59"
+ARG HA_CLI_VERSION="6.1.1"
+ARG HA_CLI_SHA256_AMD64="15abe91b943025a0625e2d1cef3b38d04249e4d27dc00a315db3098c05f9533e"
+ARG HA_CLI_SHA256_AARCH64="750115a682e84445573461e3c6b6291fbf7076afd762361ee94a4317f4024ce5"
 RUN \
     case "$(uname -m)" in \
         aarch64) asset="ha_aarch64"; sha256="${HA_CLI_SHA256_AARCH64}" ;; \
