@@ -5,11 +5,17 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
-## Unreleased
+## 1.2.10 - 2026-12-17
 
 ### Changed
 - The `ha` command line tool is now 6.1.1 (was 6.0.0): `ha repl` opens an
   interactive prompt.
+
+### Security
+- Security updates of the distribution packages, picked up by rebuilding the image:
+  - `busybox` 1.37.0-r34 (CVE-2026-38753, CVE-2026-38754)
+  - `sqlite-libs` 3.54.1-r1 (CVE-2026-119586)
+  - `sqlite` 3.54.1-r1 (CVE-2026-119586)
 
 ## 1.2.9 - 2026-12-11
 
