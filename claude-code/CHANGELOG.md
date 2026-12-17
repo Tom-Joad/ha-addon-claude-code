@@ -5,6 +5,12 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
+## Unreleased
+
+### Changed
+- The `ha` command line tool is now 6.1.1 (was 6.0.0): `ha repl` opens an
+  interactive prompt.
+
 ## 1.2.9 - 2026-12-11
 
 ### Security
