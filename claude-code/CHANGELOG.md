@@ -5,6 +5,14 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
+## 1.2.11 - 2026-12-18
+
+### Security
+- Security updates of the distribution packages, picked up by rebuilding the image:
+  - `busybox-binsh` 1.37.0-r35 (CVE-2026-124747)
+  - `busybox` 1.37.0-r35 (CVE-2026-124747)
+  - `ssl_client` 1.37.0-r35 (CVE-2026-124747)
+
 ## 1.2.10 - 2026-12-17
 
 ### Changed
