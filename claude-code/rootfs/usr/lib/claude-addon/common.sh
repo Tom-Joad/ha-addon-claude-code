@@ -187,7 +187,14 @@ activate_claude_binary() {
     mkdir -p "$(dirname "${launcher}")" || return 1
     chmod 755 "${binary}" || return 1
     mv -f "${binary}" "${versions_dir}/${version}" || return 1
-    ln -sfn "${versions_dir}/${version}" "${launcher}.new" || return 1
+    point_launcher "${versions_dir}/${version}" "${launcher}"
+}
+
+# Points the launcher at an installed build, in one step.
+point_launcher() {
+    local build="${1}" launcher="${2}"
+
+    ln -sfn "${build}" "${launcher}.new" || return 1
     mv -fT "${launcher}.new" "${launcher}"
 }
 

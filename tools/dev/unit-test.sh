@@ -129,6 +129,8 @@ activate_claude_binary "${VERS}/.download-1.0.0" 1.0.0 "${VERS}" "${LAUNCH}"
 check 'activate: launcher points at the new build' "${VERS}/1.0.0" "$(readlink "${LAUNCH}")"
 check 'activate: new build is executable' 'yes' "$([[ -x "${VERS}/1.0.0" ]] && printf yes)"
 check 'activate: previous build is kept' 'old' "$(< "${VERS}/0.9.0")"
+point_launcher "${VERS}/0.9.0" "${LAUNCH}"
+check 'launcher: back to the previous build' "${VERS}/0.9.0" "$(readlink "${LAUNCH}")"
 check 'activate: no download file left' 'gone' "$([[ -e "${VERS}/.download-1.0.0" ]] || printf gone)"
 
 # claude-memory-baseline: silent without a baseline, reports drift without

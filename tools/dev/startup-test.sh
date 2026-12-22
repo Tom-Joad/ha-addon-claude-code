@@ -160,15 +160,17 @@ echo "ok: Claude Code's auto-updater is off"
 #
 # The real download above passed the check against the real manifest. These
 # runs use fake releases on a local server (CLAUDE_RELEASES_URL): 1.0.0 and
-# 3.0.0 match their manifest, 2.0.0's manifest lists another checksum.
+# 3.0.0 match their manifest, 2.0.0's manifest lists another checksum, 4.0.0
+# matches but doesn't start.
 docker rm -f "${NET}-addon" "${NET}-stub" > /dev/null
 REL="${WORK}/releases"
-for v in 1.0.0 2.0.0 3.0.0; do
+for v in 1.0.0 2.0.0 3.0.0 4.0.0; do
     for platform in linux-x64-musl linux-arm64-musl; do
         mkdir -p "${REL}/${v}/${platform}"
         # Prints how it was called to stderr (the log), for the Remote Control case.
         printf '#!/bin/sh\necho "claude $*" >&2\necho "%s (Claude Code)"\n' "${v}" \
             > "${REL}/${v}/${platform}/claude"
+        [[ ${v} != 4.0.0 ]] || printf '#!/bin/sh\nexit 1\n' > "${REL}/${v}/${platform}/claude"
     done
     sum=$(sha256sum "${REL}/${v}/linux-x64-musl/claude" | cut -d' ' -f1)
     [[ ${v} != 2.0.0 ]] || sum=$(printf 'b%.0s' $(seq 1 64))
@@ -246,6 +248,22 @@ docker exec "${NET}-fb" sh -c 'ls /data/home/.local/share/claude/versions' | gre
     || fail 'mismatch: the rejected download was left behind'
 stop_fake fb
 echo "ok: a mismatch keeps the previous build"
+
+# A new build that doesn't start: back to the previous one, and no second
+# download at the next start.
+start_fake fn 4.0.0 1.0.0
+wait_for fn 'Starting the ttyd daemon' || { log_of fn >&2; fail 'broken build: ttyd never started'; }
+grep -q 'does not start; went back to 1.0.0' <<<"$(log_of fn)" || fail 'broken build: no error logged'
+[[ $(docker exec "${NET}-fn" claude --version) == '1.0.0 (Claude Code)' ]] \
+    || fail 'broken build: the previous build does not run'
+docker exec "${NET}-fn" test ! -e /data/home/.local/share/claude/versions/4.0.0 \
+    || fail 'broken build: it was left behind'
+stop_fake fn
+start_fake fn 4.0.0
+wait_for fn 'Starting the ttyd daemon' || { log_of fn >&2; fail 'broken build, second start: ttyd never started'; }
+grep -q 'staying on 1.0.0' <<<"$(log_of fn)" || fail 'broken build: downloaded again'
+stop_fake fn
+echo "ok: a build that does not start is rolled back"
 
 # A restored backup has the launcher but not the build it points at.
 mkdir -p "${WORK}/fr/home/.local/bin"
