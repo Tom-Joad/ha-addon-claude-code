@@ -110,6 +110,8 @@ not part of that signature.
 If the download fails, or its checksum doesn't match, while a working binary is
 already present (after a slow or failed-over uplink, for instance), the add-on
 logs a warning and starts with the version it has instead of refusing to come up.
+A download that stays below 100 kB/s for a minute is given up, so a slow line
+delays the terminal by minutes, not hours.
 
 ### Option: `remote_control`
 

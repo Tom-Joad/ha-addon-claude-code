@@ -139,7 +139,12 @@ download_verified_binary() {
         "${base}/${version}/manifest.json" 2>/dev/null) || return 1
     CLAUDE_EXPECTED_SHA256=$(manifest_checksum "${manifest}" "${platform}") || return 2
 
-    if ! curl -fsSL --retry 3 --retry-delay 5 --max-time 1800 \
+    # The terminal waits for this. Below 100 kB/s the build can't arrive within
+    # the 30 minutes anyway, so such a line is given up after a minute, and no
+    # further attempt starts once five minutes are over: without both, a slow
+    # line held the terminal back for four times 30 minutes.
+    if ! curl -fsSL --retry 3 --retry-delay 5 --retry-max-time 300 --max-time 1800 \
+        --speed-limit 100000 --speed-time 60 \
         -o "${destination}" "${base}/${version}/${platform}/claude" 2>/dev/null; then
         rm -f "${destination}"
         return 1
