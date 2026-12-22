@@ -38,7 +38,7 @@ starts Claude there. This has two consequences:
   read after the add-on's, so where the two disagree, yours wins.
 
 Besides `/config`, the add-on sees the other add-ons' configurations
-(`/addon_configs`) and `/share`, both read only. `/backup` is not mapped; backups
+(`/app_configs`) and `/share`, both read only. `/backup` is not mapped; backups
 go through the Supervisor (`ha backups`), which this add-on may use.
 
 The add-on also gets the Supervisor and Home Assistant APIs, and ships the `ha`
