@@ -72,7 +72,7 @@ with_session_start_hook() {
     jq -c '
         $ARGS.positional as $own
         | def ours: (.command? // "") | tostring
-            | (. as $command | any($own[]; . == $command)) or contains("claude-persist");
+            | IN($own[]) or contains("claude-persist");
         .hooks.SessionStart = (
             [ (.hooks.SessionStart // [])[]
               | if any(.hooks[]?; ours)
@@ -91,6 +91,8 @@ with_session_start_hook() {
 # SessionStart hook (claude-session-record) notes the ID of each conversation
 # the terminal opens, and only that one is resumed.
 
+readonly SESSION_ID_PATTERN='^[0-9a-fA-F-]{36}$'
+
 # In /data, so it survives the restart.
 terminal_session_file() {
     printf '%s/terminal-session' "${CLAUDE_CONFIG_DIR:-/data/claude}"
@@ -104,21 +106,23 @@ addon_run_dir() {
 
 # Reads a SessionStart hook's input and notes the session, if it is an
 # interactive one in the terminal: the service's sessions lack
-# CLAUDE_ADDON_TERMINAL (set by the ttyd service), a "claude -p" has another
+# TTYD (set by the ttyd service for every tmux window), a "claude -p" has another
 # entry point, and a background session ("claude --bg") has a job directory
 # and nobody attending it.
 record_terminal_session() {
     local id file
 
-    [[ "${CLAUDE_ADDON_TERMINAL:-}" == 1 && "${CLAUDE_CODE_ENTRYPOINT:-}" == cli ]] || return 0
+    [[ "${TTYD:-}" == 1 && "${CLAUDE_CODE_ENTRYPOINT:-}" == cli ]] || return 0
     [[ -z "${CLAUDE_JOB_DIR:-}" && "${CLAUDE_CODE_SESSION_ATTENDED:-1}" != 0 ]] || return 0
     id=$(jq -r '.session_id // empty' 2>/dev/null) || return 0
-    [[ "${id}" =~ ^[0-9a-fA-F-]{36}$ ]] || return 0
+    [[ "${id}" =~ ${SESSION_ID_PATTERN} ]] || return 0
 
     # Tells start_terminal_claude that Claude Code got as far as a session.
     : > "$(addon_run_dir)/terminal-started" || true
 
+    # Also runs on resume and compaction, where the ID stays: no write then.
     file=$(terminal_session_file)
+    [[ "$(cat "${file}" 2>/dev/null)" != "${id}" ]] || return 0
     printf '%s\n' "${id}" > "${file}.tmp" && mv -f "${file}.tmp" "${file}"
 }
 
@@ -134,7 +138,7 @@ start_terminal_claude() {
         id=$(cat "$(terminal_session_file)" 2>/dev/null) || id=''
     fi
 
-    if [[ "${id}" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+    if [[ "${id}" =~ ${SESSION_ID_PATTERN} ]]; then
         rm -f "${run}/terminal-started"
         claude --resume "${id}" || status=$?
         # The conversation can be gone (cleanup_period_days) or empty; Claude

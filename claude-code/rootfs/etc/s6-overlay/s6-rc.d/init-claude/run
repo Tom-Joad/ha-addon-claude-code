@@ -334,8 +334,6 @@ configure_resume() {
         : > "${run}/resume" || return 0
         bashio::log.info 'The terminal continues its last session.'
     fi
-
-    return 0
 }
 
 # ------------------------------------------------------------------------ main

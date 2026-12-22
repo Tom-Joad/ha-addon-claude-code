@@ -95,7 +95,7 @@ chmod +x "${WORK}/fake/claude"
 record() { # <terminal> <entrypoint> <input>; prints what is noted afterwards
     rm -f "${WORK}/term/terminal-session"
     printf '%s' "${3}" | CLAUDE_CONFIG_DIR="${WORK}/term" ADDON_RUN_DIR="${WORK}/run" \
-        CLAUDE_ADDON_TERMINAL="${1}" CLAUDE_CODE_ENTRYPOINT="${2}" record_terminal_session
+        TTYD="${1}" CLAUDE_CODE_ENTRYPOINT="${2}" record_terminal_session
     cat "${WORK}/term/terminal-session" 2>/dev/null || printf 'none'
 }
 check 'record: the terminal' "${SID}" "$(record 1 cli "{\"session_id\":\"${SID}\"}")"
@@ -118,7 +118,7 @@ terminal() { # <resume on: 1> <noted id> [args]; prints the calls and the noted 
 }
 terminal_again() {
     (
-        export PATH="${WORK}/fake:${PATH}" CALLS="${WORK}/calls" NEW CLAUDE_ADDON_TERMINAL=1 \
+        export PATH="${WORK}/fake:${PATH}" CALLS="${WORK}/calls" NEW TTYD=1 \
             CLAUDE_CONFIG_DIR="${WORK}/term" ADDON_RUN_DIR="${WORK}/run"
         start_terminal_claude "$@" > /dev/null
     ) || true
