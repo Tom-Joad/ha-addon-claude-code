@@ -53,6 +53,21 @@ check 'settings: truncated' 'FAILED' "$(settings '{"a": ')"
 check 'settings: missing file' 'FAILED' \
     "$(read_settings_json "${WORK}/none.json" 2>/dev/null || printf 'FAILED')"
 
+# with_session_start_hook: the add-on's hook is there once, the user's stay.
+hooks() { printf '%s' "${1}" | with_session_start_hook 'ours check' | jq -c '.hooks'; }
+own='{"hooks":[{"type":"command","command":"ours check"}]}'
+mine='{"matcher":"startup","hooks":[{"type":"command","command":"mine"}]}'
+check 'hooks: added to empty settings' "{\"SessionStart\":[${own}]}" "$(hooks '{}')"
+check 'hooks: not added twice' "{\"SessionStart\":[${own}]}" "$(hooks "{\"hooks\":{\"SessionStart\":[${own}]}}")"
+check 'hooks: own entry kept' "{\"SessionStart\":[${mine},${own}]}" \
+    "$(hooks "{\"hooks\":{\"SessionStart\":[${own},${mine}]}}")"
+check 'hooks: own hook in the same entry kept' "{\"SessionStart\":[${mine},${own}]}" \
+    "$(hooks '{"hooks":{"SessionStart":[{"matcher":"startup","hooks":[{"type":"command","command":"ours check"},{"type":"command","command":"mine"}]}]}}')"
+check 'hooks: claude-persist removed' "{\"SessionStart\":[${own}]}" \
+    "$(hooks '{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"/x/claude-persist run"}]}]}}')"
+check 'hooks: other events untouched' "{\"Stop\":[${mine}],\"SessionStart\":[${own}]}" \
+    "$(hooks "{\"hooks\":{\"Stop\":[${mine}]}}")"
+
 # claude_platform: the manifest's platform names, as the official installer picks them.
 check 'platform: x86_64 musl' 'linux-x64-musl' "$(claude_platform x86_64 musl)"
 check 'platform: aarch64 musl' 'linux-arm64-musl' "$(claude_platform aarch64 musl)"

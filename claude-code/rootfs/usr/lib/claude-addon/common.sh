@@ -64,6 +64,22 @@ read_settings_json() {
     printf '%s' "${content}" | jq -ec 'select(type == "object")'
 }
 
+# Reads settings.json and prints it with the add-on's SessionStart hook as the
+# last entry. Only the add-on's own hook (and claude-persist, which an earlier
+# setup used) is taken out first: other hooks of the same entry stay.
+with_session_start_hook() {
+    jq -c --arg hook "${1}" '
+        def ours: (.command? // "") | tostring | (. == $hook or contains("claude-persist"));
+        .hooks.SessionStart = (
+            [ (.hooks.SessionStart // [])[]
+              | if any(.hooks[]?; ours)
+                then .hooks |= map(select(ours | not)) | select(.hooks | length > 0)
+                else . end
+            ]
+            + [ { hooks: [ { type: "command", command: $hook } ] } ]
+        )'
+}
+
 # ------------------------------------------------------- Claude Code download
 #
 # Anthropic publishes every release as

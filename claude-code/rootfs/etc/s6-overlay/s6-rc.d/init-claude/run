@@ -230,21 +230,8 @@ configure_settings() {
     updated=$(printf '%s' "${settings}" | jq \
         --argjson cleanup "${cleanup}" \
         --arg memory_dir "${MEMORY_DIR}" \
-        --arg hook "${BASELINE_HOOK}" \
-        '
-          .cleanupPeriodDays = $cleanup
-        | .autoMemoryDirectory = $memory_dir
-        | .hooks.SessionStart = (
-            [ (.hooks.SessionStart // [])[]
-              | select(
-                  ([ .hooks[]?.command // empty ]
-                   | map(. == $hook or (contains("claude-persist")))
-                   | any) | not
-                )
-            ]
-            + [ { hooks: [ { type: "command", command: $hook } ] } ]
-          )
-        ') || {
+        '.cleanupPeriodDays = $cleanup | .autoMemoryDirectory = $memory_dir' \
+        | with_session_start_hook "${BASELINE_HOOK}") || {
         bashio::log.warning 'Failed updating settings.json, leaving it untouched.'
         return 0
     }
