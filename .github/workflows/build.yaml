@@ -86,7 +86,7 @@ jobs:
       # never reach a commit: checked over the whole history.
       - name: No Claude Code local settings
         run: |
-          found=$(git log --all --format= --name-only -- ':(glob)**/.claude/settings.local.json' | sort -u)
+          found=$(git log --all --full-history --format= --name-only -- ':(glob)**/.claude/settings.local.json' | sort -u)
           if [ -n "$found" ]; then
             echo "::error::Claude Code local settings in the history: $found. Rotate any secret in them, then remove the file from the history."
             exit 1
