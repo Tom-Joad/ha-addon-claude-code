@@ -134,6 +134,8 @@ echo "ok: init commands are not logged verbatim"
 in_log "Skipping package entry '--allow-untrusted'" || fail 'option-like package not refused'
 in_log "Skipping package entry 'with space'" || fail 'package with a space not refused'
 in_log 'Installing package jq' || fail 'the valid package was not installed'
+[[ $(docker logs "${NET}-addon" 2>&1 | grep -c 'Installing package jq') == 1 ]] \
+    || fail 'a package was installed more than once'
 echo "ok: package entries are checked"
 
 docker exec "${NET}-addon" sh -c 'git --version && gh --version' > /dev/null \
