@@ -64,6 +64,22 @@ read_settings_json() {
     printf '%s' "${content}" | jq -ec 'select(type == "object")'
 }
 
+# Reads settings.json and prints it with the add-on's SessionStart hook as the
+# last entry. Only the add-on's own hook (and claude-persist, which an earlier
+# setup used) is taken out first: other hooks of the same entry stay.
+with_session_start_hook() {
+    jq -c --arg hook "${1}" '
+        def ours: (.command? // "") | tostring | (. == $hook or contains("claude-persist"));
+        .hooks.SessionStart = (
+            [ (.hooks.SessionStart // [])[]
+              | if any(.hooks[]?; ours)
+                then .hooks |= map(select(ours | not)) | select(.hooks | length > 0)
+                else . end
+            ]
+            + [ { hooks: [ { type: "command", command: $hook } ] } ]
+        )'
+}
+
 # ------------------------------------------------------- Claude Code download
 #
 # Anthropic publishes every release as
@@ -139,7 +155,12 @@ download_verified_binary() {
         "${base}/${version}/manifest.json" 2>/dev/null) || return 1
     CLAUDE_EXPECTED_SHA256=$(manifest_checksum "${manifest}" "${platform}") || return 2
 
-    if ! curl -fsSL --retry 3 --retry-delay 5 --max-time 1800 \
+    # The terminal waits for this. Below 100 kB/s the build can't arrive within
+    # the 30 minutes anyway, so such a line is given up after a minute, and no
+    # further attempt starts once five minutes are over: without both, a slow
+    # line held the terminal back for four times 30 minutes.
+    if ! curl -fsSL --retry 3 --retry-delay 5 --retry-max-time 300 --max-time 1800 \
+        --speed-limit 100000 --speed-time 60 \
         -o "${destination}" "${base}/${version}/${platform}/claude" 2>/dev/null; then
         rm -f "${destination}"
         return 1
@@ -166,7 +187,14 @@ activate_claude_binary() {
     mkdir -p "$(dirname "${launcher}")" || return 1
     chmod 755 "${binary}" || return 1
     mv -f "${binary}" "${versions_dir}/${version}" || return 1
-    ln -sfn "${versions_dir}/${version}" "${launcher}.new" || return 1
+    point_launcher "${versions_dir}/${version}" "${launcher}"
+}
+
+# Points the launcher at an installed build, in one step.
+point_launcher() {
+    local build="${1}" launcher="${2}"
+
+    ln -sfn "${build}" "${launcher}.new" || return 1
     mv -fT "${launcher}.new" "${launcher}"
 }
 

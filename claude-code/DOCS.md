@@ -38,7 +38,7 @@ starts Claude there. This has two consequences:
   read after the add-on's, so where the two disagree, yours wins.
 
 Besides `/config`, the add-on sees the other add-ons' configurations
-(`/addon_configs`) and `/share`, both read only. `/backup` is not mapped; backups
+(`/app_configs`) and `/share`, both read only. `/backup` is not mapped; backups
 go through the Supervisor (`ha backups`), which this add-on may use.
 
 The add-on also gets the Supervisor and Home Assistant APIs, and ships the `ha`
@@ -110,6 +110,10 @@ not part of that signature.
 If the download fails, or its checksum doesn't match, while a working binary is
 already present (after a slow or failed-over uplink, for instance), the add-on
 logs a warning and starts with the version it has instead of refusing to come up.
+The same holds for a new version that doesn't start on your machine: the add-on
+goes back to the previous one and doesn't download the failed version again.
+A download that stays below 100 kB/s for a minute is given up, so a slow line
+delays the terminal by minutes, not hours.
 
 ### Option: `remote_control`
 
@@ -170,6 +174,10 @@ ends only that command. The log names a command by its position (`init command
 2 of 3`) and shows the exit code of a failing one, never the command itself, so
 a credential inside it stays out of the log. What a command prints is still
 logged.
+
+The terminal opens once the init commands are done. A command that hasn't ended
+after 10 minutes is stopped with a warning, and the next one runs. To start
+something that keeps running, end the command with `&`.
 
 ## Tools in the image
 

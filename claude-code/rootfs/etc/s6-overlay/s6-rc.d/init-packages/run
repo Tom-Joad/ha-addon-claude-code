@@ -20,8 +20,10 @@ fi
 
 # One package per list entry, read into an array: word splitting and globbing
 # would turn "py3-*" into folder names, split an entry with a space in two, and
-# let an entry such as --allow-untrusted reach apk as an option.
-mapfile -t packages < <(bashio::config 'packages | .[]')
+# let an entry such as --allow-untrusted reach apk as an option. bashio prints
+# a list one entry per line by itself; with a filter such as 'packages | .[]'
+# it repeats the whole list once per entry.
+mapfile -t packages < <(bashio::config 'packages')
 
 for package in "${packages[@]}"; do
     [[ -n "${package}" ]] || continue

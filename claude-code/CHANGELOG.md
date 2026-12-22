@@ -5,6 +5,29 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
+## 1.3.0 - 2026-12-22
+
+### Fixed
+- When a new Claude Code version doesn't start, the add-on goes back to the
+  previous build instead of deleting it. The failed version is not downloaded
+  again at every start; the log says how to retry.
+- A Claude Code download on a very slow line (below 100 kB/s) is given up
+  after about a minute per attempt. Before, it could hold the terminal back
+  for up to two hours.
+- Each entry in `packages` is installed once. Before, a list of N entries was
+  worked through N times.
+- Your own `SessionStart` hooks in `settings.json` stay when they share an
+  entry with the add-on's hook.
+- Documentation: other add-ons' configurations are mounted at `/app_configs`,
+  not `/addon_configs`.
+
+### Changed
+- An init command is stopped after 10 minutes, so that one that never ends no
+  longer keeps the terminal from opening. End a command that is meant to keep
+  running with `&`.
+- Updated dependencies:
+  - hassio-addons/base from 21.1.1 to 22.0.0
+
 ## 1.2.11 - 2026-12-18
 
 ### Security

@@ -14,6 +14,8 @@ readonly SETTINGS_FILE="${CONFIG_DIR}/settings.json"
 readonly RELEASES_URL="${CLAUDE_RELEASES_URL:-https://downloads.claude.ai/claude-code-releases}"
 readonly LAUNCHER="${HOME_DIR}/.local/bin/claude"
 readonly VERSIONS_DIR="/data/home/.local/share/claude/versions"
+# Names the version that was downloaded and did not start (see below).
+readonly FAILED_FILE="${VERSIONS_DIR}/.failed"
 readonly S6_ENV="/run/s6/container_environment"
 readonly BASELINE_HOOK="/usr/bin/claude-memory-baseline check"
 
@@ -50,7 +52,8 @@ create_directories() {
 # update.
 installed_version() {
     command -v claude > /dev/null 2>&1 || return 1
-    claude --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
+    # The terminal waits for this: a build that hangs counts as not working.
+    timeout -k 5 120 claude --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
 }
 
 # Each build is roughly 300 MB and nothing removes the one it replaced, so a
@@ -141,7 +144,7 @@ resolve_channel() {
 }
 
 setup_claude_binary() {
-    local requested current target
+    local requested current target installed previous
     requested=$(bashio::config 'claude_version' 'latest')
     target=""
 
@@ -172,16 +175,45 @@ setup_claude_binary() {
             bashio::log.info "Claude Code ${current} is installed and current."
             return 0
         fi
+        # Without this, every start would download 300 MB again to find out
+        # the same.
+        if [[ "$(cat "${FAILED_FILE}" 2>/dev/null)" == "${target}" ]]; then
+            bashio::log.warning \
+                "Claude Code ${target} did not start on this machine; staying on ${current}." \
+                "To try it again, delete ${FAILED_FILE} and restart the add-on."
+            return 0
+        fi
         bashio::log.info "Updating Claude Code ${current} -> ${target}..."
     else
         bashio::log.info 'Installing Claude Code...'
     fi
 
+    previous=$(readlink -f "${LAUNCHER}" 2>/dev/null) || previous=""
+
     if ! bashio::var.has_value "${target}"; then
         bashio::log.error \
             "Cannot install Claude Code: the version to verify is unknown."
     elif install_claude "${target}"; then
-        current=$(installed_version) || current="unknown"
+        installed=$(installed_version) || installed=""
+
+        if ! bashio::var.has_value "${installed}"; then
+            # The new build doesn't run here. Go back to the one that did.
+            if bashio::var.has_value "${current}" && [[ -f "${previous}" ]] \
+                && [[ "${previous}" != "${VERSIONS_DIR}/${target}" ]] \
+                && point_launcher "${previous}" "${LAUNCHER}"; then
+                printf '%s' "${target}" > "${FAILED_FILE}" || true
+                rm -f "${VERSIONS_DIR:?}/${target}" || true
+                bashio::log.error \
+                    "Claude Code ${target} was installed but does not start; went back to ${current}."
+                return 0
+            fi
+            # Nothing to go back to. The terminal still opens, with a shell.
+            bashio::log.error "Claude Code ${target} was installed but does not start."
+            return 0
+        fi
+
+        current="${installed}"
+        rm -f "${FAILED_FILE}" || true
 
         # Guards against a silent no-op: if the launcher still points at the old
         # build the next start would try again, and again, downloading 300 MB
@@ -230,21 +262,8 @@ configure_settings() {
     updated=$(printf '%s' "${settings}" | jq \
         --argjson cleanup "${cleanup}" \
         --arg memory_dir "${MEMORY_DIR}" \
-        --arg hook "${BASELINE_HOOK}" \
-        '
-          .cleanupPeriodDays = $cleanup
-        | .autoMemoryDirectory = $memory_dir
-        | .hooks.SessionStart = (
-            [ (.hooks.SessionStart // [])[]
-              | select(
-                  ([ .hooks[]?.command // empty ]
-                   | map(. == $hook or (contains("claude-persist")))
-                   | any) | not
-                )
-            ]
-            + [ { hooks: [ { type: "command", command: $hook } ] } ]
-          )
-        ') || {
+        '.cleanupPeriodDays = $cleanup | .autoMemoryDirectory = $memory_dir' \
+        | with_session_start_hook "${BASELINE_HOOK}") || {
         bashio::log.warning 'Failed updating settings.json, leaving it untouched.'
         return 0
     }

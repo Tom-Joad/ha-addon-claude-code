@@ -3,6 +3,7 @@
 # Checks that the terminal comes up, whatever the user's options contain:
 #   - init commands that use an unset variable, call exit, fail, or overwrite
 #     the loop variable must not stop later commands or ttyd;
+#   - an init command that never ends is stopped, one started with & runs on;
 #   - init commands are logged by position, never verbatim, also at log level
 #     debug and trace;
 #   - package entries that look like apk options or contain spaces are refused;
@@ -134,6 +135,8 @@ echo "ok: init commands are not logged verbatim"
 in_log "Skipping package entry '--allow-untrusted'" || fail 'option-like package not refused'
 in_log "Skipping package entry 'with space'" || fail 'package with a space not refused'
 in_log 'Installing package jq' || fail 'the valid package was not installed'
+[[ $(docker logs "${NET}-addon" 2>&1 | grep -c 'Installing package jq') == 1 ]] \
+    || fail 'a package was installed more than once'
 echo "ok: package entries are checked"
 
 docker exec "${NET}-addon" sh -c 'git --version && gh --version' > /dev/null \
@@ -157,15 +160,17 @@ echo "ok: Claude Code's auto-updater is off"
 #
 # The real download above passed the check against the real manifest. These
 # runs use fake releases on a local server (CLAUDE_RELEASES_URL): 1.0.0 and
-# 3.0.0 match their manifest, 2.0.0's manifest lists another checksum.
+# 3.0.0 match their manifest, 2.0.0's manifest lists another checksum, 4.0.0
+# matches but doesn't start.
 docker rm -f "${NET}-addon" "${NET}-stub" > /dev/null
 REL="${WORK}/releases"
-for v in 1.0.0 2.0.0 3.0.0; do
+for v in 1.0.0 2.0.0 3.0.0 4.0.0; do
     for platform in linux-x64-musl linux-arm64-musl; do
         mkdir -p "${REL}/${v}/${platform}"
         # Prints how it was called to stderr (the log), for the Remote Control case.
         printf '#!/bin/sh\necho "claude $*" >&2\necho "%s (Claude Code)"\n' "${v}" \
             > "${REL}/${v}/${platform}/claude"
+        [[ ${v} != 4.0.0 ]] || printf '#!/bin/sh\nexit 1\n' > "${REL}/${v}/${platform}/claude"
     done
     sum=$(sha256sum "${REL}/${v}/linux-x64-musl/claude" | cut -d' ' -f1)
     [[ ${v} != 2.0.0 ]] || sum=$(printf 'b%.0s' $(seq 1 64))
@@ -197,7 +202,7 @@ start_fake() {
         "${IMAGE}" /tools/supervisor-stub.py > /dev/null
     docker run -d --name "${NET}-${name}" --network "${NET}" \
         -e SUPERVISOR_TOKEN=stub-token -e TTYD_BIND_ALL=1 -e "INGRESS_PORT=${PORT}" \
-        -e CLAUDE_RELEASES_URL=http://releases:8000 \
+        -e CLAUDE_RELEASES_URL=http://releases:8000 -e INIT_COMMAND_TIMEOUT=5 \
         -v "${data}:/data" -v "${WORK}/config:/config" "${IMAGE}" > /dev/null
 }
 
@@ -244,6 +249,22 @@ docker exec "${NET}-fb" sh -c 'ls /data/home/.local/share/claude/versions' | gre
 stop_fake fb
 echo "ok: a mismatch keeps the previous build"
 
+# A new build that doesn't start: back to the previous one, and no second
+# download at the next start.
+start_fake fn 4.0.0 1.0.0
+wait_for fn 'Starting the ttyd daemon' || { log_of fn >&2; fail 'broken build: ttyd never started'; }
+grep -q 'does not start; went back to 1.0.0' <<<"$(log_of fn)" || fail 'broken build: no error logged'
+[[ $(docker exec "${NET}-fn" claude --version) == '1.0.0 (Claude Code)' ]] \
+    || fail 'broken build: the previous build does not run'
+docker exec "${NET}-fn" test ! -e /data/home/.local/share/claude/versions/4.0.0 \
+    || fail 'broken build: it was left behind'
+stop_fake fn
+start_fake fn 4.0.0
+wait_for fn 'Starting the ttyd daemon' || { log_of fn >&2; fail 'broken build, second start: ttyd never started'; }
+grep -q 'staying on 1.0.0' <<<"$(log_of fn)" || fail 'broken build: downloaded again'
+stop_fake fn
+echo "ok: a build that does not start is rolled back"
+
 # A restored backup has the launcher but not the build it points at.
 mkdir -p "${WORK}/fr/home/.local/bin"
 ln -s /data/home/.local/share/claude/versions/3.0.0 "${WORK}/fr/home/.local/bin/claude"
@@ -267,6 +288,17 @@ docker exec "${NET}-fs" jq -e 'has("remoteControlAtStartup") or has("disableRemo
     /data/claude/settings.json > /dev/null || fail 'server: settings.json keeps a session-mode key'
 stop_fake fs
 echo "ok: remote_control server starts Remote Control under the default name"
+
+# An init command that never ends doesn't keep the terminal away.
+FAKE_OPTIONS='{"log_level": "info", "claude_version": "3.0.0", "remote_control": "disabled",
+               "init_commands": ["sleep 1000", "sleep 2000 &", "touch /tmp/init-reached-the-end"]}' \
+    start_fake fe 3.0.0 3.0.0
+wait_for fe 'Starting the ttyd daemon' || { log_of fe >&2; fail 'endless init command: ttyd never started'; }
+grep -q 'Init command 1 of 3 was stopped' <<<"$(log_of fe)" || fail 'endless init command: no warning'
+docker exec "${NET}-fe" test -f /tmp/init-reached-the-end || fail 'endless init command: the next one did not run'
+docker exec "${NET}-fe" pgrep -f 'sleep 2000' > /dev/null || fail 'a background init command was stopped'
+stop_fake fe
+echo "ok: an endless init command is stopped"
 
 # A mismatch with nothing installed stops the start instead of running it.
 start_fake fc 2.0.0

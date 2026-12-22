@@ -4,6 +4,9 @@
 # Home Assistant Add-on: Claude Code
 # Executes user configured commands on startup
 # ==============================================================================
+# Seconds per command. INIT_COMMAND_TIMEOUT exists for the test suite; the
+# Supervisor never sets it.
+readonly TIME_LIMIT="${INIT_COMMAND_TIMEOUT:-600}"
 declare length
 declare cmd
 declare status
@@ -31,9 +34,16 @@ for (( idx=0; idx<length; idx++ )); do
     # nounset, so an unset variable or an "exit" inside the command would end
     # the whole service (and ttyd waits for it), and the command could overwrite
     # the loop's own variables.
+    #
+    # The terminal waits for these commands, so one that never ends is stopped
+    # (-k: also when it ignores the first signal).
     status=0
-    bash -c "${cmd}" || status=$?
-    if (( status != 0 )); then
+    timeout -k 10 "${TIME_LIMIT}" bash -c "${cmd}" || status=$?
+    if (( status == 124 || status == 137 )); then
+        bashio::log.warning \
+            "Init command $((idx + 1)) of ${length} was stopped: it did not end within ${TIME_LIMIT} seconds." \
+            "End a command that is meant to keep running with '&'."
+    elif (( status != 0 )); then
         bashio::log.warning \
             "Init command $((idx + 1)) of ${length} failed (exit code ${status})"
     fi
