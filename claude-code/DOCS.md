@@ -173,6 +173,10 @@ ends only that command. The log names a command by its position (`init command
 a credential inside it stays out of the log. What a command prints is still
 logged.
 
+The terminal opens once the init commands are done. A command that hasn't ended
+after 10 minutes is stopped with a warning, and the next one runs. To start
+something that keeps running, end the command with `&`.
+
 ## Tools in the image
 
 Besides Claude Code the image carries `git`, the GitHub CLI `gh`, `jq`,

@@ -3,6 +3,7 @@
 # Checks that the terminal comes up, whatever the user's options contain:
 #   - init commands that use an unset variable, call exit, fail, or overwrite
 #     the loop variable must not stop later commands or ttyd;
+#   - an init command that never ends is stopped, one started with & runs on;
 #   - init commands are logged by position, never verbatim, also at log level
 #     debug and trace;
 #   - package entries that look like apk options or contain spaces are refused;
@@ -199,7 +200,7 @@ start_fake() {
         "${IMAGE}" /tools/supervisor-stub.py > /dev/null
     docker run -d --name "${NET}-${name}" --network "${NET}" \
         -e SUPERVISOR_TOKEN=stub-token -e TTYD_BIND_ALL=1 -e "INGRESS_PORT=${PORT}" \
-        -e CLAUDE_RELEASES_URL=http://releases:8000 \
+        -e CLAUDE_RELEASES_URL=http://releases:8000 -e INIT_COMMAND_TIMEOUT=5 \
         -v "${data}:/data" -v "${WORK}/config:/config" "${IMAGE}" > /dev/null
 }
 
@@ -269,6 +270,17 @@ docker exec "${NET}-fs" jq -e 'has("remoteControlAtStartup") or has("disableRemo
     /data/claude/settings.json > /dev/null || fail 'server: settings.json keeps a session-mode key'
 stop_fake fs
 echo "ok: remote_control server starts Remote Control under the default name"
+
+# An init command that never ends doesn't keep the terminal away.
+FAKE_OPTIONS='{"log_level": "info", "claude_version": "3.0.0", "remote_control": "disabled",
+               "init_commands": ["sleep 1000", "sleep 2000 &", "touch /tmp/init-reached-the-end"]}' \
+    start_fake fe 3.0.0 3.0.0
+wait_for fe 'Starting the ttyd daemon' || { log_of fe >&2; fail 'endless init command: ttyd never started'; }
+grep -q 'Init command 1 of 3 was stopped' <<<"$(log_of fe)" || fail 'endless init command: no warning'
+docker exec "${NET}-fe" test -f /tmp/init-reached-the-end || fail 'endless init command: the next one did not run'
+docker exec "${NET}-fe" pgrep -f 'sleep 2000' > /dev/null || fail 'a background init command was stopped'
+stop_fake fe
+echo "ok: an endless init command is stopped"
 
 # A mismatch with nothing installed stops the start instead of running it.
 start_fake fc 2.0.0
