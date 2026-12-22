@@ -123,6 +123,10 @@ Turned on, the first terminal you open after a restart continues the session
 the terminal had open last. If that session is gone (see
 `cleanup_period_days`) or was still empty, a new one starts.
 
+Several tmux windows count as one terminal: the session started or resumed last
+is the one that continues. Background sessions (`claude --bg`) and `claude -p`
+don't count.
+
 It only applies once per start of the add-on. If you exit Claude and open the
 terminal again, you get a new session as usual.
 

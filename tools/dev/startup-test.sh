@@ -158,6 +158,10 @@ shell_value=$(docker exec -e DISABLE_AUTOUPDATER= "${NET}-addon" bash -lc 'echo 
 [[ "${shell_value}" == 1 ]] || fail "a login shell has DISABLE_AUTOUPDATER='${shell_value}'"
 echo "ok: Claude Code's auto-updater is off"
 
+# resume_session relies on this in every tmux window.
+grep -qx 'CLAUDE_ADDON_TERMINAL=1' <<<"${env_of_ttyd}" || fail 'ttyd runs without CLAUDE_ADDON_TERMINAL'
+echo "ok: sessions in the terminal are marked"
+
 # ---------------------------------------------------- checksum verification
 #
 # The real download above passed the check against the real manifest. These

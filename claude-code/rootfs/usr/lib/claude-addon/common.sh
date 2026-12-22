@@ -104,11 +104,14 @@ addon_run_dir() {
 
 # Reads a SessionStart hook's input and notes the session, if it is an
 # interactive one in the terminal: the service's sessions lack
-# CLAUDE_ADDON_TERMINAL, and a "claude -p" has another entry point.
+# CLAUDE_ADDON_TERMINAL (set by the ttyd service), a "claude -p" has another
+# entry point, and a background session ("claude --bg") has a job directory
+# and nobody attending it.
 record_terminal_session() {
     local id file
 
     [[ "${CLAUDE_ADDON_TERMINAL:-}" == 1 && "${CLAUDE_CODE_ENTRYPOINT:-}" == cli ]] || return 0
+    [[ -z "${CLAUDE_JOB_DIR:-}" && "${CLAUDE_CODE_SESSION_ATTENDED:-1}" != 0 ]] || return 0
     id=$(jq -r '.session_id // empty' 2>/dev/null) || return 0
     [[ "${id}" =~ ^[0-9a-fA-F-]{36}$ ]] || return 0
 
@@ -125,7 +128,6 @@ record_terminal_session() {
 start_terminal_claude() {
     local id='' run status=0
     run=$(addon_run_dir)
-    export CLAUDE_ADDON_TERMINAL=1
 
     if [[ $# -eq 0 && -e "${run}/resume" ]]; then
         rm -f "${run}/resume"

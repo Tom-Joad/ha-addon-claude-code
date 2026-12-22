@@ -101,6 +101,10 @@ record() { # <terminal> <entrypoint> <input>; prints what is noted afterwards
 check 'record: the terminal' "${SID}" "$(record 1 cli "{\"session_id\":\"${SID}\"}")"
 check 'record: not the service' 'none' "$(record '' cli "{\"session_id\":\"${SID}\"}")"
 check 'record: not claude -p' 'none' "$(record 1 sdk-cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not a background session' 'none' \
+    "$(CLAUDE_JOB_DIR=/x record 1 cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not an unattended session' 'none' \
+    "$(CLAUDE_CODE_SESSION_ATTENDED=0 record 1 cli "{\"session_id\":\"${SID}\"}")"
 check 'record: not an ID' 'none' "$(record 1 cli '{"session_id":"--help"}')"
 check 'record: not JSON' 'none' "$(record 1 cli 'x')"
 
@@ -114,7 +118,7 @@ terminal() { # <resume on: 1> <noted id> [args]; prints the calls and the noted 
 }
 terminal_again() {
     (
-        export PATH="${WORK}/fake:${PATH}" CALLS="${WORK}/calls" NEW \
+        export PATH="${WORK}/fake:${PATH}" CALLS="${WORK}/calls" NEW CLAUDE_ADDON_TERMINAL=1 \
             CLAUDE_CONFIG_DIR="${WORK}/term" ADDON_RUN_DIR="${WORK}/run"
         start_terminal_claude "$@" > /dev/null
     ) || true
