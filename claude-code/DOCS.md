@@ -52,6 +52,7 @@ itself, so there is nothing to configure.
 log_level: info
 cleanup_period_days: 14
 claude_version: latest
+resume_session: false
 remote_control: disabled
 remote_control_name: Home Assistant
 packages: []
@@ -114,6 +115,25 @@ The same holds for a new version that doesn't start on your machine: the add-on
 goes back to the previous one and doesn't download the failed version again.
 A download that stays below 100 kB/s for a minute is given up, so a slow line
 delays the terminal by minutes, not hours.
+
+### Option: `resume_session`
+
+Off by default: after the add-on restarts, the terminal starts a new session.
+Turned on, the first terminal you open after a restart continues the session
+the terminal had open last. If that session is gone (see
+`cleanup_period_days`) or was still empty, a new one starts.
+
+It only applies once per start of the add-on. If you exit Claude and open the
+terminal again, you get a new session as usual.
+
+With `remote_control: session`, Claude Code also reconnects to the Remote
+Control session of that conversation. This happens when you open the terminal,
+not when the add-on starts. With `remote_control: server`, the option only
+affects the terminal: sessions of the service are never picked up here, and the
+service resumes its own.
+
+The add-on notes the terminal's session from the first start with a version
+that has this option, so the update itself still begins a new one.
 
 ### Option: `remote_control`
 
@@ -195,6 +215,7 @@ Everything Claude Code owns lives on the add-on's persistent volume:
 | `/data/claude` | `CLAUDE_CONFIG_DIR`: credentials, global config, settings |
 | `/data/claude/memory` | Curated memory, kept apart from the transcripts |
 | `/data/claude/projects` | Session transcripts |
+| `/data/claude/terminal-session` | ID of the terminal's last session, for `resume_session` |
 | `/data/home` | `HOME`, including the installed binary under `.local`, `.gitconfig`, and the GitHub CLI login under `.config/gh` |
 
 Curated memory is separated from transcripts on purpose: one is maintained, the
@@ -218,6 +239,9 @@ accidental refresh.
 
 If Claude exits, the pane drops to a shell in `/config` rather than dying, so
 you can start it again without restarting the add-on.
+
+A restart of the add-on ends the session. Turn on `resume_session` to have the
+terminal continue it afterwards.
 
 ## Known limitations
 

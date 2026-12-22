@@ -14,6 +14,8 @@
 #     again;
 #   - remote_control: server starts Remote Control with a session name, also
 #     when remote_control_name is empty;
+#   - resume_session: the first terminal after a start resumes the noted
+#     session, the next one starts fresh;
 #   - a downloaded build is checked against the release manifest's SHA-256
 #     before the launcher moves to it (fake releases served locally: a match
 #     is installed, a mismatch keeps the previous build or stops the start).
@@ -288,6 +290,29 @@ docker exec "${NET}-fs" jq -e 'has("remoteControlAtStartup") or has("disableRemo
     /data/claude/settings.json > /dev/null || fail 'server: settings.json keeps a session-mode key'
 stop_fake fs
 echo "ok: remote_control server starts Remote Control under the default name"
+
+# resume_session: claude-session run as the terminal runs it; the fake claude
+# prints its arguments, and the shell afterwards ends with its input.
+SID=11111111-1111-4111-8111-111111111111
+terminal_call() { docker exec "${NET}-${1}" bash -c '/usr/bin/claude-session < /dev/null 2>&1' | sed -n '/^claude /p'; }
+for resume in true false; do
+    name="ft${resume}"
+    mkdir -p "${WORK}/${name}/claude"
+    echo "${SID}" > "${WORK}/${name}/claude/terminal-session"
+    FAKE_OPTIONS='{"log_level": "info", "claude_version": "3.0.0", "remote_control": "disabled",
+                   "resume_session": '"${resume}"'}' start_fake "${name}" 3.0.0 3.0.0
+    wait_for "${name}" 'Starting the ttyd daemon' || { log_of "${name}" >&2; fail "resume_session ${resume}: ttyd never started"; }
+    want='claude '
+    [[ ${resume} == false ]] || want="claude --resume ${SID}"
+    got=$(terminal_call "${name}")
+    [[ "${got}" == "${want}" ]] || fail "resume_session ${resume}: ran '${got}', expected '${want}'"
+    got=$(terminal_call "${name}")
+    [[ "${got}" == 'claude ' ]] || fail "resume_session ${resume}: the second terminal ran '${got}'"
+    docker exec "${NET}-${name}" jq -e '[.hooks.SessionStart[].hooks[].command] | index("/usr/bin/claude-session-record")' \
+        /data/claude/settings.json > /dev/null || fail 'the session hook is missing in settings.json'
+    stop_fake "${name}"
+done
+echo "ok: resume_session continues the terminal's last session once per start"
 
 # An init command that never ends doesn't keep the terminal away.
 FAKE_OPTIONS='{"log_level": "info", "claude_version": "3.0.0", "remote_control": "disabled",

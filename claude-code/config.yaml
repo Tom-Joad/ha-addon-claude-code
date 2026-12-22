@@ -44,6 +44,7 @@ options:
   log_level: info
   cleanup_period_days: 14
   claude_version: latest
+  resume_session: false
   remote_control: disabled
   remote_control_name: Home Assistant
   packages: []
@@ -52,6 +53,7 @@ schema:
   log_level: list(trace|debug|info|notice|warning|error|fatal)?
   cleanup_period_days: int(1,365)
   claude_version: str
+  resume_session: bool
   remote_control: list(disabled|session|server)
   remote_control_name: str?
   packages:
