@@ -5,6 +5,15 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
+## Unreleased
+
+### CI
+- A release no longer raises `version` in `config.yaml`. The version is
+  offered in a pull request of its own once every architecture's image is
+  published and its signature verified, so Home Assistant never asks for an
+  image that is not there yet. The checks allow `config.yaml` to lag behind
+  the newest released version, never to run ahead of it.
+
 ## 1.4.0 - 2026-12-23
 
 ### Added
