@@ -48,27 +48,26 @@ jobs:
             claude-code/rootfs/usr/bin/claude-memory-baseline \
             claude-code/rootfs/etc/profile.d/claude.sh
 
-      # The release workflow tags the newest dated changelog entry, and the
-      # Supervisor pulls the version in config.yaml: both must name the same
-      # version. The pattern is security-release.yml's definition of "released".
-      - name: Changelog matches config.yaml
+      # The release workflow tags the newest dated changelog entry. The
+      # Supervisor pulls the version in config.yaml as soon as it is on main,
+      # so config.yaml names a release only after that release's images are
+      # published and signed (a pull request that changes nothing but
+      # `version`): it may lag behind the changelog, never run ahead of it.
+      - name: config.yaml offers no unreleased version
         run: |
           config_version=$(yq -r '.version' claude-code/config.yaml)
-          changelog_version=$(python3 -c 'import re
-          m = re.search(r"^## \[?(\d+\.\d+\.\d+)\]? - \d{4}-\d{2}-\d{2}\s*$",
-                        open("claude-code/CHANGELOG.md", encoding="utf-8").read(), re.M)
-          print(m.group(1) if m else "")')
-          if [[ "${changelog_version}" != "${config_version}" ]]; then
-            echo "::error::The newest released version in claude-code/CHANGELOG.md is" \
-                 "'${changelog_version}', claude-code/config.yaml has ${config_version}"
+          changelog_version=$(tools/dev/released-version.sh)
+          newest=$(printf '%s\n%s\n' "${config_version}" "${changelog_version}" | sort -V | tail -n 1)
+          if [[ -z "${changelog_version}" || "${newest}" != "${changelog_version}" ]]; then
+            echo "::error::claude-code/config.yaml offers ${config_version}, the newest" \
+                 "released version in claude-code/CHANGELOG.md is '${changelog_version}'"
             exit 1
           fi
 
       # The terminal is a root shell with the Supervisor token: check on every
       # change that only Home Assistant's Ingress proxy can reach it.
       # Skipped on the release: the commit passed it on its pull request and
-      # on main, and a download failure here must not leave the version that
-      # config.yaml already offers without an image.
+      # on main, and a download failure here would only hold the release up.
       - name: Build the image and test who can reach the terminal
         if: github.event_name != 'release'
         run: tools/dev/ingress-test.sh
@@ -120,22 +119,31 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           config_version=$(yq -r '.version' claude-code/config.yaml)
+          changelog_version=$(tools/dev/released-version.sh)
 
           if [[ "${EVENT_NAME}" == "release" ]]; then
             version="${RELEASE_TAG}"
             version="${version#v}"
 
-            # The Supervisor pulls image:version straight from config.yaml, so a
-            # release whose tag does not match it publishes an image the add-on
-            # will never ask for.
-            if [[ "${version}" != "${config_version}" ]]; then
-              echo "::error::Release tag ${version} does not match" \
-                   "the version ${config_version} in claude-code/config.yaml"
+            # The release tags the newest dated changelog entry. config.yaml
+            # still names the previous version: it offers this one only after
+            # these images are published and signed, so the Supervisor never
+            # asks for an image that is not there yet. Ahead of the tag it
+            # would offer a version this release does not build.
+            if [[ "${version}" != "${changelog_version}" ]]; then
+              echo "::error::Release tag ${version} does not match the newest" \
+                   "released version '${changelog_version}' in claude-code/CHANGELOG.md"
+              exit 1
+            fi
+            newest=$(printf '%s\n%s\n' "${config_version}" "${version}" | sort -V | tail -n 1)
+            if [[ "${newest}" != "${version}" ]]; then
+              echo "::error::claude-code/config.yaml offers ${config_version}," \
+                   "later than the release ${version}"
               exit 1
             fi
             echo "push=true" >> "$GITHUB_OUTPUT"
           else
-            version="${config_version}"
+            version="${changelog_version}"
             echo "push=false" >> "$GITHUB_OUTPUT"
           fi
 
