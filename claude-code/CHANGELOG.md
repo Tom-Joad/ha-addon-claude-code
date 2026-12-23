@@ -5,7 +5,7 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
-## Unreleased
+## 1.4.0 - 2026-12-23
 
 ### Added
 - New option `resume_session`, off by default: after a restart of the add-on,
