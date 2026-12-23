@@ -27,6 +27,8 @@ options+=(--writable)
 # the one an existing transcript directory was created under.
 cd /config || bashio::exit.nok 'Working directory /config is not available'
 
+# Also marks the sessions opened in the terminal, in every tmux window
+# (record_terminal_session in common.sh).
 export TTYD=1
 
 # tmux is not optional. Without it every browser reload kills the running

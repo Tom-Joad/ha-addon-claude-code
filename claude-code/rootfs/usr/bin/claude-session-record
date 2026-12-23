@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Home Assistant Add-on: Claude Code
+# SessionStart hook: notes which conversation the terminal has open
+# ==============================================================================
+#
+# Prints nothing and always succeeds: what a SessionStart hook prints becomes
+# part of the conversation, and a failure would show up in every session.
+
+# shellcheck source=../lib/claude-addon/common.sh
+source /usr/lib/claude-addon/common.sh
+
+record_terminal_session > /dev/null 2>&1
+exit 0

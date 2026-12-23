@@ -114,6 +114,7 @@ RUN \
 RUN \
     chmod a+x /etc/s6-overlay/scripts/enable-check.sh \
         /usr/bin/claude-session \
+        /usr/bin/claude-session-record \
         /usr/bin/claude-memory-baseline \
     && find /etc/s6-overlay/s6-rc.d -type f \( -name run -o -name finish -o -name up \) \
         -exec chmod a+x {} +

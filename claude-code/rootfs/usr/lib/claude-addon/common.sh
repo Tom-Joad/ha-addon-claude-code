@@ -64,20 +64,93 @@ read_settings_json() {
     printf '%s' "${content}" | jq -ec 'select(type == "object")'
 }
 
-# Reads settings.json and prints it with the add-on's SessionStart hook as the
-# last entry. Only the add-on's own hook (and claude-persist, which an earlier
-# setup used) is taken out first: other hooks of the same entry stay.
+# Reads settings.json and prints it with the add-on's SessionStart hooks (one
+# argument each) as the last entry. Only the add-on's own hooks (and
+# claude-persist, which an earlier setup used) are taken out first: other hooks
+# of the same entry stay.
 with_session_start_hook() {
-    jq -c --arg hook "${1}" '
-        def ours: (.command? // "") | tostring | (. == $hook or contains("claude-persist"));
+    jq -c '
+        $ARGS.positional as $own
+        | def ours: (.command? // "") | tostring
+            | IN($own[]) or contains("claude-persist");
         .hooks.SessionStart = (
             [ (.hooks.SessionStart // [])[]
               | if any(.hooks[]?; ours)
                 then .hooks |= map(select(ours | not)) | select(.hooks | length > 0)
                 else . end
             ]
-            + [ { hooks: [ { type: "command", command: $hook } ] } ]
-        )'
+            + [ { hooks: [ $own[] | { type: "command", command: . } ] } ]
+        )' --args "$@"
+}
+
+# -------------------------------------------------------- terminal session
+#
+# Which conversation the terminal continues after a restart (resume_session).
+# "claude --continue" would take the most recent one in /config, and in server
+# mode the Remote Control service works in that directory too. So a
+# SessionStart hook (claude-session-record) notes the ID of each conversation
+# the terminal opens, and only that one is resumed.
+
+readonly SESSION_ID_PATTERN='^[0-9a-fA-F-]{36}$'
+
+# In /data, so it survives the restart.
+terminal_session_file() {
+    printf '%s/terminal-session' "${CLAUDE_CONFIG_DIR:-/data/claude}"
+}
+
+# In /run, so it only holds for this start of the add-on. ADDON_RUN_DIR exists
+# for the test suite.
+addon_run_dir() {
+    printf '%s' "${ADDON_RUN_DIR:-/run/claude-addon}"
+}
+
+# Reads a SessionStart hook's input and notes the session, if it is an
+# interactive one in the terminal: the service's sessions lack
+# TTYD (set by the ttyd service for every tmux window), a "claude -p" has another
+# entry point, and a background session ("claude --bg") has a job directory
+# and nobody attending it.
+record_terminal_session() {
+    local id file
+
+    [[ "${TTYD:-}" == 1 && "${CLAUDE_CODE_ENTRYPOINT:-}" == cli ]] || return 0
+    [[ -z "${CLAUDE_JOB_DIR:-}" && "${CLAUDE_CODE_SESSION_ATTENDED:-1}" != 0 ]] || return 0
+    id=$(jq -r '.session_id // empty' 2>/dev/null) || return 0
+    [[ "${id}" =~ ${SESSION_ID_PATTERN} ]] || return 0
+
+    # Tells start_terminal_claude that Claude Code got as far as a session.
+    : > "$(addon_run_dir)/terminal-started" || true
+
+    # Also runs on resume and compaction, where the ID stays: no write then.
+    file=$(terminal_session_file)
+    [[ "$(cat "${file}" 2>/dev/null)" != "${id}" ]] || return 0
+    printf '%s\n' "${id}" > "${file}.tmp" && mv -f "${file}.tmp" "${file}"
+}
+
+# Starts Claude in the terminal. The init service leaves a "resume" file when
+# resume_session is on; it is used up by the first terminal, so closing that
+# one and opening another starts a new conversation as usual.
+start_terminal_claude() {
+    local id='' run status=0
+    run=$(addon_run_dir)
+
+    if [[ $# -eq 0 && -e "${run}/resume" ]]; then
+        rm -f "${run}/resume"
+        id=$(cat "$(terminal_session_file)" 2>/dev/null) || id=''
+    fi
+
+    if [[ "${id}" =~ ${SESSION_ID_PATTERN} ]]; then
+        rm -f "${run}/terminal-started"
+        claude --resume "${id}" || status=$?
+        # The conversation can be gone (cleanup_period_days) or empty; Claude
+        # Code then exits before any session starts. The exit code alone does
+        # not say so: a session that ran for hours can end with an error too.
+        if (( status == 0 )) || [[ -e "${run}/terminal-started" ]]; then
+            return "${status}"
+        fi
+        echo 'The last session could not be resumed; starting a new one.'
+    fi
+
+    claude "$@"
 }
 
 # ------------------------------------------------------- Claude Code download

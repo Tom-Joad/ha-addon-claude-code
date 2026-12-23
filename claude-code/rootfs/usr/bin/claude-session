@@ -8,9 +8,12 @@
 # pane behind: ttyd would then show a frozen terminal with no way back. Dropping
 # into a shell keeps the session usable and lets you start Claude again.
 
+# shellcheck source=../lib/claude-addon/common.sh
+source /usr/lib/claude-addon/common.sh
+
 cd /config || exit 1
 
-claude "$@"
+start_terminal_claude "$@"
 
 cat <<'EOF'
 

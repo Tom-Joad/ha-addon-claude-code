@@ -68,6 +68,72 @@ check 'hooks: claude-persist removed' "{\"SessionStart\":[${own}]}" \
 check 'hooks: other events untouched' "{\"Stop\":[${mine}],\"SessionStart\":[${own}]}" \
     "$(hooks "{\"hooks\":{\"Stop\":[${mine}]}}")"
 
+check 'hooks: several own hooks, not added twice' \
+    '{"SessionStart":[{"hooks":[{"type":"command","command":"a"},{"type":"command","command":"b"}]}]}' \
+    "$(printf '{}' | with_session_start_hook a b | with_session_start_hook a b | jq -c .hooks)"
+
+# record_terminal_session / start_terminal_claude: only the terminal's own
+# session is noted, resumed once per start, and replaced when it is gone. The
+# fake claude logs its arguments, exits with FAKE_STATUS when resumed, and runs
+# the hook first unless the session is "gone".
+SID=11111111-1111-4111-8111-111111111111
+NEW=22222222-2222-4222-8222-222222222222
+mkdir -p "${WORK}/fake" "${WORK}/run" "${WORK}/term"
+cat > "${WORK}/fake/claude" <<'FAKE'
+#!/usr/bin/env bash
+echo "claude $*" >> "${CALLS}"
+source claude-code/rootfs/usr/lib/claude-addon/common.sh
+export CLAUDE_CODE_ENTRYPOINT=cli
+if [[ "${1:-}" == --resume ]]; then
+    [[ "${FAKE_GONE:-}" != 1 ]] || exit 1
+    printf '{"session_id":"%s"}' "$2" | record_terminal_session
+    exit "${FAKE_STATUS:-0}"
+fi
+printf '{"session_id":"%s"}' "${NEW}" | record_terminal_session
+FAKE
+chmod +x "${WORK}/fake/claude"
+record() { # <terminal> <entrypoint> <input>; prints what is noted afterwards
+    rm -f "${WORK}/term/terminal-session"
+    printf '%s' "${3}" | CLAUDE_CONFIG_DIR="${WORK}/term" ADDON_RUN_DIR="${WORK}/run" \
+        TTYD="${1}" CLAUDE_CODE_ENTRYPOINT="${2}" record_terminal_session
+    cat "${WORK}/term/terminal-session" 2>/dev/null || printf 'none'
+}
+check 'record: the terminal' "${SID}" "$(record 1 cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not the service' 'none' "$(record '' cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not claude -p' 'none' "$(record 1 sdk-cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not a background session' 'none' \
+    "$(CLAUDE_JOB_DIR=/x record 1 cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not an unattended session' 'none' \
+    "$(CLAUDE_CODE_SESSION_ATTENDED=0 record 1 cli "{\"session_id\":\"${SID}\"}")"
+check 'record: not an ID' 'none' "$(record 1 cli '{"session_id":"--help"}')"
+check 'record: not JSON' 'none' "$(record 1 cli 'x')"
+
+terminal() { # <resume on: 1> <noted id> [args]; prints the calls and the noted ID
+    local resume="${1}" noted="${2}"
+    shift 2
+    rm -f "${WORK}/run/resume" "${WORK}/run/terminal-started" "${WORK}/calls" "${WORK}/term/terminal-session"
+    [[ "${resume}" != 1 ]] || : > "${WORK}/run/resume"
+    [[ -z "${noted}" ]] || printf '%s\n' "${noted}" > "${WORK}/term/terminal-session"
+    terminal_again "$@"
+}
+terminal_again() {
+    (
+        export PATH="${WORK}/fake:${PATH}" CALLS="${WORK}/calls" NEW TTYD=1 \
+            CLAUDE_CONFIG_DIR="${WORK}/term" ADDON_RUN_DIR="${WORK}/run"
+        start_terminal_claude "$@" > /dev/null
+    ) || true
+    printf '%s|' "$(paste -sd, "${WORK}/calls")"
+    cat "${WORK}/term/terminal-session"
+}
+check 'terminal: option off' "claude |${NEW}" "$(terminal 0 "${SID}")"
+check 'terminal: resumes the noted session' "claude --resume ${SID}|${SID}" "$(terminal 1 "${SID}")"
+check 'terminal: the next one starts fresh' "claude --resume ${SID},claude |${NEW}" "$(terminal_again)"
+check 'terminal: nothing noted yet' "claude |${NEW}" "$(terminal 1 '')"
+check 'terminal: noted ID is garbage' "claude |${NEW}" "$(terminal 1 '--help')"
+check 'terminal: session is gone' "claude --resume ${SID},claude |${NEW}" "$(FAKE_GONE=1 terminal 1 "${SID}")"
+check 'terminal: a resumed session that ends with an error' "claude --resume ${SID}|${SID}" \
+    "$(FAKE_STATUS=1 terminal 1 "${SID}")"
+
 # claude_platform: the manifest's platform names, as the official installer picks them.
 check 'platform: x86_64 musl' 'linux-x64-musl' "$(claude_platform x86_64 musl)"
 check 'platform: aarch64 musl' 'linux-arm64-musl' "$(claude_platform aarch64 musl)"

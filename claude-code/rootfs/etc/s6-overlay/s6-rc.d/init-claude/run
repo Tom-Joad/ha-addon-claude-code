@@ -18,6 +18,7 @@ readonly VERSIONS_DIR="/data/home/.local/share/claude/versions"
 readonly FAILED_FILE="${VERSIONS_DIR}/.failed"
 readonly S6_ENV="/run/s6/container_environment"
 readonly BASELINE_HOOK="/usr/bin/claude-memory-baseline check"
+readonly RECORD_HOOK="/usr/bin/claude-session-record"
 
 # shellcheck source=../../../../usr/lib/claude-addon/common.sh
 source /usr/lib/claude-addon/common.sh
@@ -263,7 +264,7 @@ configure_settings() {
         --argjson cleanup "${cleanup}" \
         --arg memory_dir "${MEMORY_DIR}" \
         '.cleanupPeriodDays = $cleanup | .autoMemoryDirectory = $memory_dir' \
-        | with_session_start_hook "${BASELINE_HOOK}") || {
+        | with_session_start_hook "${BASELINE_HOOK}" "${RECORD_HOOK}") || {
         bashio::log.warning 'Failed updating settings.json, leaving it untouched.'
         return 0
     }
@@ -318,8 +319,26 @@ configure_environment() {
     fi
 }
 
+# --------------------------------------------------------------------- resume
+#
+# Tells the first terminal of this start to continue the last conversation
+# (start_terminal_claude in common.sh).
+configure_resume() {
+    local run
+    run=$(addon_run_dir)
+
+    # Never fatal: without it the terminal opens with a new session.
+    mkdir -p "${run}" && rm -f "${run}/resume" || return 0
+
+    if bashio::config.true 'resume_session'; then
+        : > "${run}/resume" || return 0
+        bashio::log.info 'The terminal continues its last session.'
+    fi
+}
+
 # ------------------------------------------------------------------------ main
 create_directories
 setup_claude_binary
 configure_settings
 configure_environment
+configure_resume

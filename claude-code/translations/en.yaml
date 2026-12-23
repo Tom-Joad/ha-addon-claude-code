@@ -17,6 +17,11 @@ configuration:
       Which version to install: latest, stable, or an exact version such as
       2.1.226. The binary lives in /data, so changing this updates or rolls
       back without rebuilding the add-on.
+  resume_session:
+    name: Resume the terminal session
+    description: >-
+      Off by default. When on, the terminal continues its last session after
+      the add-on restarts, instead of starting a new one.
   remote_control:
     name: Remote Control
     description: >-
