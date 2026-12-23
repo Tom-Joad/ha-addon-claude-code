@@ -52,15 +52,19 @@ jobs:
       # Supervisor pulls the version in config.yaml as soon as it is on main,
       # so config.yaml names a release only after that release's images are
       # published and signed (a pull request that changes nothing but
-      # `version`): it may lag behind the changelog, never run ahead of it.
+      # `version`): it names a version that is tagged already, and may lag
+      # behind the changelog, never run ahead of it.
       - name: config.yaml offers no unreleased version
         run: |
           config_version=$(yq -r '.version' claude-code/config.yaml)
           changelog_version=$(tools/dev/released-version.sh)
           newest=$(printf '%s\n%s\n' "${config_version}" "${changelog_version}" | sort -V | tail -n 1)
-          if [[ -z "${changelog_version}" || "${newest}" != "${changelog_version}" ]]; then
-            echo "::error::claude-code/config.yaml offers ${config_version}, the newest" \
-                 "released version in claude-code/CHANGELOG.md is '${changelog_version}'"
+          if [[ -z "${changelog_version}" || "${newest}" != "${changelog_version}" ]] ||
+             ! git rev-parse -q --verify "refs/tags/${config_version}^{commit}" >/dev/null; then
+            echo "::error::claude-code/config.yaml offers ${config_version}: not a release tag," \
+                 "or later than the newest released version '${changelog_version}' in" \
+                 "claude-code/CHANGELOG.md. A release leaves version alone; it is offered" \
+                 "once the release's images exist."
             exit 1
           fi
 
@@ -128,17 +132,17 @@ jobs:
             # The release tags the newest dated changelog entry. config.yaml
             # still names the previous version: it offers this one only after
             # these images are published and signed, so the Supervisor never
-            # asks for an image that is not there yet. Ahead of the tag it
-            # would offer a version this release does not build.
+            # asks for an image that is not there yet. At the tag or later it
+            # would offer this version before its images exist.
             if [[ "${version}" != "${changelog_version}" ]]; then
               echo "::error::Release tag ${version} does not match the newest" \
                    "released version '${changelog_version}' in claude-code/CHANGELOG.md"
               exit 1
             fi
             newest=$(printf '%s\n%s\n' "${config_version}" "${version}" | sort -V | tail -n 1)
-            if [[ "${newest}" != "${version}" ]]; then
-              echo "::error::claude-code/config.yaml offers ${config_version}," \
-                   "later than the release ${version}"
+            if [[ "${newest}" != "${version}" || "${config_version}" == "${version}" ]]; then
+              echo "::error::claude-code/config.yaml offers ${config_version} already;" \
+                   "it must still name an older version than the release ${version}"
               exit 1
             fi
             echo "push=true" >> "$GITHUB_OUTPUT"
