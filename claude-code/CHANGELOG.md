@@ -7,6 +7,9 @@ with a new major version, and its entry says what to do.
 
 ## Unreleased
 
+### Changed
+- Home Assistant CLI 6.2.0 (was 6.1.1).
+
 ### CI
 - A release no longer raises `version` in `config.yaml`. The version is
   offered in a pull request of its own once every architecture's image is

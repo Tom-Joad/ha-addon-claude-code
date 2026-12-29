@@ -81,12 +81,14 @@ RUN \
 #
 # The SHA-256 of each architecture's asset is pinned next to the version and
 # checked before the binary is installed, so a replaced release asset fails
-# the build instead of going into the image. Dependabot can't update these:
-# bump the version and both sums together (GitHub lists each asset's sha256 on
-# the release, e.g. `gh api repos/home-assistant/cli/releases/tags/<version>`).
-ARG HA_CLI_VERSION="6.1.1"
-ARG HA_CLI_SHA256_AMD64="15abe91b943025a0625e2d1cef3b38d04249e4d27dc00a315db3098c05f9533e"
-ARG HA_CLI_SHA256_AARCH64="750115a682e84445573461e3c6b6291fbf7076afd762361ee94a4317f4024ce5"
+# the build instead of going into the image. Dependabot can't update these;
+# the maintainer's daily update run reads the marker below and opens a pull
+# request once a newer release of the same major is 7 days old, with both
+# sums from the release's asset digests. Keep the three lines right below it.
+# sweep: github-release home-assistant/cli AMD64=ha_amd64 AARCH64=ha_aarch64
+ARG HA_CLI_VERSION="6.2.0"
+ARG HA_CLI_SHA256_AMD64="ab21ef90a4f3b1f3425a81f10555b87cb94aa6ddc00651924af02f82dd0898a6"
+ARG HA_CLI_SHA256_AARCH64="3ab09aeb4d11b359759ce298133de509eeba7e8a02193256652c3e1d6934480f"
 RUN \
     case "$(uname -m)" in \
         aarch64) asset="ha_aarch64"; sha256="${HA_CLI_SHA256_AARCH64}" ;; \
