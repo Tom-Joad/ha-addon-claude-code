@@ -5,9 +5,11 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
-## Unreleased
+## 1.4.1 - 2026-12-30
 
 ### Changed
+- Updated distribution packages, picked up by rebuilding the image:
+  - `musl` 1.2.6-r9
 - Home Assistant CLI 6.2.0 (was 6.1.1).
 
 ### CI
