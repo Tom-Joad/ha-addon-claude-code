@@ -5,6 +5,13 @@ All notable changes to the add-on are listed here. Versions follow
 action when updating (a removed or renamed option, moved state) only comes
 with a new major version, and its entry says what to do.
 
+## 1.4.2 - 2027-01-02
+
+### Security
+- Security updates of the distribution packages, picked up by rebuilding the image:
+  - `sqlite-libs` 3.54.1-r2 (CVE-2026-154739, CVE-2026-154740)
+  - `sqlite` 3.54.1-r2 (CVE-2026-154739, CVE-2026-154740)
+
 ## 1.4.1 - 2026-12-30
 
 ### Changed
